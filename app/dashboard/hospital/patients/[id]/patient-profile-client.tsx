@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import FloatingChatWindow from '@/components/dashboard/FloatingChatWindow'
+import OfflineStatusBar from '@/components/hospital/OfflineStatusBar'
+import { submitClinicalWithOfflineFallback } from '@/lib/offline-hospital-store'
 
 const clinicalFieldClass =
   'bg-white border-slate-300 text-slate-900 shadow-sm focus-visible:ring-[#D48BA1] focus-visible:border-[#D48BA1]'
@@ -222,6 +224,7 @@ export default function PatientProfileClient({ data }: { data: any }) {
     <>
     <div className="min-h-screen bg-[#F6F4F3] p-4 md:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
+        <OfflineStatusBar />
         {/* Header */}
         <div className="flex items-center gap-4 mb-6">
           <Link href="/dashboard/hospital">
@@ -1044,10 +1047,18 @@ function ScheduleVisitForm({ pregnancyId, onComplete }: { pregnancyId: string; o
     if (!date) return
     setLoading(true)
     try {
-      const res = await scheduleNextVisit(pregnancyId, date, notes)
+      const res = await submitClinicalWithOfflineFallback({
+        type: 'schedule_visit',
+        label: 'Schedule Next Visit',
+        payload: { pregnancyId, scheduledDate: date, notes },
+        onlineAction: () => scheduleNextVisit(pregnancyId, date, notes),
+      })
       if (res.success) {
         setDate('')
         setNotes('')
+        if (res.queuedOffline) {
+          alert('Offline mode: Visit scheduled locally and queued for sync.')
+        }
         onComplete()
       } else {
         alert(res.error || 'Failed to schedule')
@@ -1097,9 +1108,20 @@ function QuickVitalsForm({ pregnancyId, onComplete }: { pregnancyId: string; onC
     if (loading) return
     setLoading(true)
     try {
-      const res = await recordVitals(form)
-      if (res.success) onComplete()
-      else alert(res.error || 'Failed to save vitals')
+      const res = await submitClinicalWithOfflineFallback({
+        type: 'record_vitals',
+        label: 'Quick Vitals',
+        payload: form,
+        onlineAction: () => recordVitals(form),
+      })
+      if (res.success) {
+        if (res.queuedOffline) {
+          alert('Offline mode: Vitals saved locally and queued for sync.')
+        }
+        onComplete()
+      } else {
+        alert(res.error || 'Failed to save vitals')
+      }
     } finally {
       setLoading(false)
     }
@@ -1205,9 +1227,20 @@ function LabScanForm({ pregnancyId, onComplete }: { pregnancyId: string; onCompl
     if (loading) return
     setLoading(true)
     try {
-      const res = await recordLabOrScan(form)
-      if (res.success) onComplete()
-      else alert(res.error || 'Failed to save')
+      const res = await submitClinicalWithOfflineFallback({
+        type: 'record_lab_scan',
+        label: form.testType === 'scan' ? `Scan: ${form.testName}` : `Lab: ${form.testName}`,
+        payload: form,
+        onlineAction: () => recordLabOrScan(form),
+      })
+      if (res.success) {
+        if (res.queuedOffline) {
+          alert('Offline mode: Lab/scan record saved locally and queued for sync.')
+        }
+        onComplete()
+      } else {
+        alert(res.error || 'Failed to save')
+      }
     } finally {
       setLoading(false)
     }
@@ -1585,8 +1618,16 @@ function VitalForm({ pregnancyId, hospitalId, onComplete, pregnancy }: { pregnan
     e.preventDefault()
     setLoading(true)
     try {
-      const res = await recordAntenatalVisit(formData)
+      const res = await submitClinicalWithOfflineFallback({
+        type: 'record_anc_visit',
+        label: 'ANC Visit & Vitals',
+        payload: formData,
+        onlineAction: () => recordAntenatalVisit(formData),
+      })
       if (res.success) {
+        if (res.queuedOffline) {
+          alert('Offline mode: ANC visit saved locally and queued for sync.')
+        }
         onComplete()
       } else {
         alert(res.error || 'Failed to record visit')

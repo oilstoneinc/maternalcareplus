@@ -1,0 +1,23 @@
+{
+  "name": "maternalcare-plus-android",
+  "version": "1.0.0",
+  "description": "MaternalCare Plus Android App for Pregnant Women & Partners",
+  "private": true,
+  "scripts": {
+    "sync": "cap sync android",
+    "sync:dev": "set CAP_DEV=1&& cap sync android",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/camera": "^7.0.1",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/network": "^7.0.1",
+    "@capacitor/preferences": "^7.0.1",
+    "@capacitor/splash-screen": "^7.0.1",
+    "@capacitor/status-bar": "^7.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0"
+  }
+}

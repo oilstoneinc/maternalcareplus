@@ -12,6 +12,7 @@ import { searchGlobalPatients, scheduleNextVisit, assignMidwifeToPregnancy, addH
 import SessionTimeoutGuard from '@/components/SessionTimeoutGuard'
 import ShiftCodeGate from '@/components/ShiftCodeGate'
 import FloatingChatWindow from '@/components/dashboard/FloatingChatWindow'
+import OfflineStatusBar from '@/components/hospital/OfflineStatusBar'
 import { pusherClient, pusherEnabled } from '@/lib/pusher-client'
 import {
   Dialog,
@@ -471,6 +472,7 @@ export default function HospitalDashboardClient({ user, data }: { user: any, dat
     <div className="min-h-screen bg-[#F6F4F3] p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
+        <OfflineStatusBar />
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-white rounded-2xl shadow-sm flex items-center justify-center border border-slate-100">

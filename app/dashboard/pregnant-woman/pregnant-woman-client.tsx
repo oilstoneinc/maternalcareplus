@@ -49,6 +49,7 @@ import type { DashboardData } from '@/types'
 import { generateFatherJoinCode, markNotificationsRead, onboardPartnerByMother, updateNhisDetails } from '@/app/actions'
 import NearestHospitalsDialog from '@/components/dashboard/NearestHospitalsDialog'
 import InstallAppFooter from '@/components/install-app-footer'
+import OfflinePatientBar from '@/components/patient/OfflinePatientBar'
 import { pusherClient, pusherEnabled } from '@/lib/pusher-client'
 import { useRouter } from 'next/navigation'
 import { Sparkles as SparklesIcon } from 'lucide-react'
@@ -366,7 +367,8 @@ export default function PregnantWomanClient({ user, data }: { user: any, data: D
   return (
     <div className="min-h-screen bg-background p-4 md:p-8 overflow-x-hidden">
       <div className="max-w-7xl mx-auto space-y-8 w-full min-w-0">
-        
+        <OfflinePatientBar />
+
         {/* Header Section */}
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>

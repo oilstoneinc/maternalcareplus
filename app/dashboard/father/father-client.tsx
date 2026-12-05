@@ -36,6 +36,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import InstallAppFooter from '@/components/install-app-footer'
+import OfflinePatientBar from '@/components/patient/OfflinePatientBar'
 
 interface FatherDashboardProps {
   user: any
@@ -197,6 +198,7 @@ export default function FatherDashboardClient({ user, data }: FatherDashboardPro
 
   return (
     <div className="p-4 space-y-6 max-w-5xl mx-auto pb-20">
+      <OfflinePatientBar />
       {readOnly && (
         <div className="flex items-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-900">
           <Eye className="h-4 w-4 shrink-0" />

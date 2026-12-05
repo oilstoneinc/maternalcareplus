@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MaternalCare+</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Roboto', sans-serif; }
+    body { margin: 0; background: #F6F4F3; color: #0f172a; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+    .card { background: #fff; border: 1px solid #f5d0de; border-radius: 24px; padding: 22px; max-width: 480px; width: 100%; margin: 0 auto 14px; box-shadow: 0 8px 24px rgba(212,139,161,0.14); }
+    .badge { display: inline-block; background: #fce7f3; color: #9d174d; font-weight: 800; font-size: 11px; padding: 4px 10px; border-radius: 999px; }
+    h1 { margin: 10px 0 6px; font-size: 23px; font-weight: 800; }
+    p { margin: 0 0 14px; color: #64748b; font-size: 14px; line-height: 1.5; }
+    input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px; margin-bottom: 10px; }
+    button { width: 100%; border: none; border-radius: 14px; padding: 14px; font-weight: 700; font-size: 15px; cursor: pointer; margin-bottom: 8px; }
+    .primary { background: #D48BA1; color: #fff; }
+    .secondary { background: #f1f5f9; color: #334155; }
+    .status { font-size: 12px; color: #475569; margin-top: 6px; text-align: center; }
+    .summary { background: #fdf2f6; border: 1px solid #f5d0de; border-radius: 16px; padding: 14px; font-size: 13px; color: #334155; display: none; margin-bottom: 14px; }
+    .summary strong { color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">MOTHERS &amp; PARTNERS</span>
+    <h1>MaternalCare+</h1>
+    <p id="message">Your digital antenatal book, appointments, lab updates, and partner support.</p>
+
+    <div id="offlineSummary" class="summary"></div>
+
+    <input id="portalUrl" type="url" value="https://maternalcareplus.vercel.app/dashboard" placeholder="https://maternalcareplus.vercel.app/dashboard" />
+    <button class="primary" onclick="connectNow()">Open My Care Portal</button>
+    <button class="secondary" onclick="openPartnerSignup()">Partner Invitation Sign-Up</button>
+    <button class="secondary" onclick="useEmulatorLocal()">Local Dev (10.0.2.2:3000)</button>
+    <div class="status" id="netStatus">Checking network status...</div>
+  </div>
+
+  <script>
+    function getBaseUrl() {
+      const url = document.getElementById('portalUrl').value.trim();
+      return url.replace(/\/dashboard.*$/, '').replace(/\/+$/, '') || 'https://maternalcareplus.vercel.app';
+    }
+
+    function updateStatus() {
+      const el = document.getElementById('netStatus');
+      el.textContent = navigator.onLine
+        ? 'Connected — tap Open My Care Portal to continue.'
+        : 'Offline mode — showing your saved maternal health summary if available.';
+    }
+
+    function renderSavedHealthCard() {
+      try {
+        const raw = localStorage.getItem('mc_patient_offline_snapshot_v1');
+        if (!raw) return;
+        const snap = JSON.parse(raw);
+        if (!snap || !snap.pregnancy) return;
+        const box = document.getElementById('offlineSummary');
+        const p = snap.pregnancy;
+        const edd = p.edd ? new Date(p.edd).toLocaleDateString() : 'N/A';
+        const clinic = snap.hospital ? `${snap.hospital.name} (${snap.hospital.phone || ''})` : 'Clinic info saved';
+        box.style.display = 'block';
+        box.innerHTML =
+          `<strong>Saved Health Card (${escapeHtml(snap.motherName || snap.userName || 'Mother')})</strong><br/>` +
+          `Week ${p.gestationalAge ?? '—'} · Blood: ${escapeHtml(p.bloodType || 'Unknown')} · Due: ${edd}<br/>` +
+          `Clinic: ${escapeHtml(clinic)}`;
+      } catch {}
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function connectNow() {
+      const url = document.getElementById('portalUrl').value.trim();
+      if (url) {
+        try { localStorage.setItem('mc_mobile_server_url', url); } catch {}
+        window.location.href = url;
+      }
+    }
+
+    function openPartnerSignup() {
+      window.location.href = `${getBaseUrl()}/sign-up/partner`;
+    }
+
+    function useEmulatorLocal() {
+      const url = 'http://10.0.2.2:3000/dashboard';
+      document.getElementById('portalUrl').value = url;
+      connectNow();
+    }
+
+    try {
+      const saved = localStorage.getItem('mc_mobile_server_url');
+      if (saved && saved.includes('/dashboard') && !saved.includes('/dashboard/hospital')) {
+        document.getElementById('portalUrl').value = saved;
+      }
+    } catch {}
+    renderSavedHealthCard();
+    window.addEventListener('online', updateStatus);
+    window.addEventListener('offline', updateStatus);
+    updateStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaternalCare Plus — Offline Hospital Vault</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #F6F4F3; color: #0f172a; padding: 24px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 24px; box-shadow: 0 8px 24px rgba(15,23,42,0.06); margin-bottom: 20px; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .badge { display: inline-block; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+    h1 { margin: 8px 0 4px; font-size: 24px; font-weight: 800; }
+    p.sub { margin: 0; color: #64748b; font-size: 14px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { border: none; border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-primary { background: #D48BA1; color: #fff; }
+    .btn-primary:hover { background: #c47a90; }
+    .btn-secondary { background: #f1f5f9; color: #334155; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; margin-top: 16px; }
+    .patient { border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; background: #f8fafc; font-size: 13px; }
+    .patient h3 { margin: 0 0 4px; font-size: 15px; }
+    .muted { color: #64748b; font-size: 12px; margin: 2px 0; }
+    input[type="search"] { width: 100%; max-width: 340px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div>
+          <span class="badge">OFFLINE FALLBACK MODE</span>
+          <h1>MaternalCare Plus Hospital Console</h1>
+          <p class="sub" id="statusLine">Could not reach the hospital server. Cached records stored on this workstation are available below.</p>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="retry()">Retry Connection</button>
+          <button class="btn-secondary" onclick="openSettings()">Server Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="header" style="margin-bottom: 12px;">
+        <div>
+          <h2 style="margin:0; font-size:17px;">Cached Facility Patients (<span id="patientCount">0</span>)</h2>
+          <p class="muted" id="syncMeta">No snapshot cached on disk yet.</p>
+        </div>
+        <input type="search" id="searchInput" placeholder="Search cached patients by name, phone, Ghana Card..." oninput="renderPatients()" />
+      </div>
+      <div id="queueNotice" style="display:none; background:#fffbeb; border:1px solid #fde68a; padding:10px 14px; border-radius:12px; font-size:13px; color:#92400e; margin-bottom:12px;"></div>
+      <div class="grid" id="patientsGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    let snapshotData = null;
+
+    async function loadLocalData() {
+      const api = window.maternalCareDesktop;
+      if (!api) return;
+      try {
+        const rawSnap = await api.loadOfflineSnapshot();
+        if (rawSnap) {
+          snapshotData = JSON.parse(rawSnap);
+          const hospitalName = snapshotData.hospital?.name || 'Facility';
+          const syncedAt = snapshotData.syncedAt ? new Date(snapshotData.syncedAt).toLocaleString() : 'Unknown';
+          document.getElementById('syncMeta').textContent = `${hospitalName} · Last synced ${syncedAt}`;
+        }
+        const rawQueue = await api.loadOfflineQueue();
+        if (rawQueue) {
+          const queue = JSON.parse(rawQueue);
+          if (Array.isArray(queue) && queue.length > 0) {
+            const qEl = document.getElementById('queueNotice');
+            qEl.style.display = 'block';
+            qEl.textContent = `${queue.length} clinical record(s) are queued locally and will auto-sync as soon as connection returns.`;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      renderPatients();
+    }
+
+    function renderPatients() {
+      const grid = document.getElementById('patientsGrid');
+      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const list = (snapshotData?.pregnancies || []).filter((p) => {
+        if (!query) return true;
+        return (
+          String(p.patientName || '').toLowerCase().includes(query) ||
+          String(p.patientPhone || '').toLowerCase().includes(query) ||
+          String(p.ghanaCardId || '').toLowerCase().includes(query)
+        );
+      });
+
+      document.getElementById('patientCount').textContent = String(list.length);
+      if (list.length === 0) {
+        grid.innerHTML = '<p class="muted">No cached patient records available. Sign in once while online to cache your hospital registry.</p>';
+        return;
+      }
+
+      grid.innerHTML = list.map((p) => {
+        const latestVital = (snapshotData?.vitals || []).find((v) => v.pregnancyId === p.id);
+        const vitalLine = latestVital
+          ? `Last BP: ${latestVital.bloodPressureSystolic ?? '—'}/${latestVital.bloodPressureDiastolic ?? '—'} · Wt: ${latestVital.weight ?? '—'} kg`
+          : 'No vitals cached';
+        return `
+          <div class="patient">
+            <h3>${escapeHtml(p.patientName || 'Patient')}</h3>
+            <p class="muted">GA: ${p.gestationalAge ?? '—'} weeks · Blood: ${escapeHtml(p.bloodType || 'Unknown')}</p>
+            <p class="muted">${escapeHtml(p.patientPhone || 'No phone')} ${p.ghanaCardId ? '· ' + escapeHtml(p.ghanaCardId) : ''}</p>
+            <p class="muted">${vitalLine}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function retry() {
+      window.maternalCareDesktop?.retryConnection();
+    }
+
+    function openSettings() {
+      window.maternalCareDesktop?.openServerSettings();
+    }
+
+    loadLocalData();
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,58 @@
+{
+  "name": "maternalcare-plus-hospital-desktop",
+  "version": "1.0.0",
+  "description": "MaternalCare Plus Hospital Management Console for Windows Desktop",
+  "main": "main.js",
+  "private": true,
+  "author": "MaternalCare Plus",
+  "license": "PROPRIETARY",
+  "scripts": {
+    "start": "electron .",
+    "start:local": "set MATERNALCARE_SERVER_URL=http://localhost:3000&& electron .",
+    "pack:win": "electron-builder --win --dir",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.maternalcareplus.hospital.desktop",
+    "productName": "MaternalCare Plus Hospital",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "settings.html",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MaternalCare Plus Hospital"
+    }
+  }
+}
+
