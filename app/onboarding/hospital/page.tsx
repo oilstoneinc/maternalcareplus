@@ -41,9 +41,9 @@ export default async function HospitalOnboardingPage() {
         <div className="p-8 bg-[#D48BA1] text-white">
           <div className="flex items-center gap-3 mb-2">
             <Hospital className="w-8 h-8" />
-            <h1 className="text-3xl font-black tracking-tight">Complete Profile</h1>
+            <h1 className="text-3xl font-black tracking-tight">Set Up Your Hospital</h1>
           </div>
-          <p className="text-[#F6F4F3] opacity-90 font-medium">Please provide your facility details to activate your dashboard.</p>
+          <p className="text-[#F6F4F3] opacity-90 font-medium">Share your facility details to open your maternity care console.</p>
         </div>
 
         <form action={completeHospitalProfile} className="p-8 space-y-6">

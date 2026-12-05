@@ -2,6 +2,7 @@ import { HeartPulse, CalendarCheck, Baby, MessageCircle, Activity, ShieldCheck, 
 import Image from 'next/image'
 import { currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
+import { getUserRole } from '@/lib/clerk'
 
 import PartnerCardClient from '@/components/partner-card-client'
 import ContactFormClient from '@/components/contact-form-client'
@@ -13,20 +14,19 @@ export default async function HomePage() {
   const user = await currentUser()
   
   if (user) {
-    const role = user.publicMetadata?.role as string
+    const role = await getUserRole(true)
     switch (role) {
       case 'pregnant_woman':
         redirect('/dashboard/pregnant-woman')
       case 'father':
         redirect('/dashboard/father')
       case 'midwife':
-        redirect('/dashboard/hospital')
       case 'hospital_staff':
         redirect('/dashboard/hospital')
       case 'admin':
         redirect('/dashboard/admin')
       default:
-        redirect('/unauthorized') // Strictly blocking users with no role
+        redirect('/unauthorized')
     }
   }
 
@@ -63,14 +63,14 @@ export default async function HomePage() {
             <div className="sm:text-center md:mx-auto lg:col-span-6 lg:text-left">
               <div className="inline-flex items-center px-4 py-2 rounded-full bg-white text-[#D48BA1] font-bold text-xs mb-6 border border-pink-100 shadow-sm mt-8 lg:mt-0">
                 <Lock className="w-3.5 h-3.5 mr-2 text-[#D48BA1]" />
-                Healthcare Provider Access Restricted
+                Hospital-Connected Antenatal Care
               </div>
               <h1 className="text-5xl tracking-tighter font-black text-slate-900 sm:text-6xl md:text-7xl lg:text-6xl xl:text-7xl leading-[1.1]">
                 The Standard in<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D48BA1] to-[#e6a8bc]">Maternal Care</span>
               </h1>
               <p className="mt-6 text-lg text-slate-500 sm:mt-8 sm:text-xl lg:text-xl font-medium leading-relaxed max-w-xl">
-                A secure, unified maternal care platform connecting hospitals, midwives, and mothers for real-time tracking, digital MCH record books, and instant messaging.
+                Warm, coordinated maternal care connecting hospitals, midwives, mothers, and partners — with real-time antenatal tracking, a digital MCH book, and direct clinical support.
               </p>
               <div className="mt-10 sm:max-w-lg sm:mx-auto lg:mx-0 flex flex-col gap-4 mb-4">
                 <a
@@ -81,14 +81,14 @@ export default async function HomePage() {
                   <HeartPulse className="ml-3 w-6 h-6" />
                 </a>
                 <div className="text-sm font-bold text-slate-500 mt-2">
-                  Are you a clinical provider? Hospital portal access is invite-only.{" "}
+                  Are you a healthcare provider?{" "}
                   <a href="/sign-in" className="text-[#D48BA1] hover:underline font-black">
-                    Authorized Provider Sign-In
+                    Hospital Staff Sign In
                   </a>
                 </div>
               </div>
               <p className="mt-4 text-slate-400 font-bold text-[11px] uppercase tracking-wider">
-                * Patients must be registered by their hospital first to log in.
+                * Accounts are set up by your clinic during your antenatal visit — no separate sign-up needed.
               </p>
             </div>
             <div className="mt-16 lg:mt-0 lg:col-span-6 flex justify-center">
@@ -113,10 +113,10 @@ export default async function HomePage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-4xl font-black text-slate-900 tracking-tight sm:text-5xl">
-              Closed-Loop Management
+              Care Built Around Mothers &amp; Clinics
             </h2>
             <p className="mt-6 text-xl text-slate-500 font-medium leading-relaxed">
-              Clean. Secure. Professional. Everything you need to manage your practice from a single provider-controlled account.
+              Thoughtful, secure, and easy to use for busy maternity wards and expectant families.
             </p>
           </div>
 
@@ -141,16 +141,16 @@ export default async function HomePage() {
               <div className="w-16 h-16 bg-[#8ABD8A] rounded-2xl flex items-center justify-center mb-8 shadow-inner shadow-black/10">
                 <CalendarCheck className="w-8 h-8 text-white" />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 mb-4">Patient Onboarding</h3>
-              <p className="text-slate-600 font-medium leading-relaxed">Swiftly provision patient accounts and assign medical teams directly from your portal.</p>
+              <h3 className="text-2xl font-black text-slate-900 mb-4">Simple Clinic Onboarding</h3>
+              <p className="text-slate-600 font-medium leading-relaxed">Register expectant mothers in minutes and connect their partners and midwives right away.</p>
             </div>
 
             <div className="bg-[#F6F4F3] p-10 rounded-3xl border border-slate-50 hover:shadow-lg transition-shadow border-l-4 border-l-[#D48BA1]">
               <div className="w-16 h-16 bg-[#D48BA1] rounded-2xl flex items-center justify-center mb-8 shadow-inner shadow-black/10">
                 <ShieldCheck className="w-8 h-8 text-white" />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 mb-4">HIPAA Compliance</h3>
-              <p className="text-slate-600 font-medium leading-relaxed">Enhanced data protection and audit logs for hospital-level record keeping.</p>
+              <h3 className="text-2xl font-black text-slate-900 mb-4">Protected Health Records</h3>
+              <p className="text-slate-600 font-medium leading-relaxed">Hospital-grade privacy, daily shift verification, and complete clinical audit trails.</p>
             </div>
 
             <div className="bg-[#F6F4F3] p-10 rounded-3xl border border-slate-50 hover:shadow-lg transition-shadow">
@@ -193,8 +193,8 @@ export default async function HomePage() {
       <footer className="bg-[#F6F4F3] py-16 border-t border-slate-200">
          <div className="container mx-auto px-4 text-center">
             <h2 className="text-2xl font-black text-slate-900 mb-4">MaternalCare Plus</h2>
-            <p className="text-slate-500 font-bold mb-8 italic">"Precision in Maternal Healthcare"</p>
-            <p className="text-slate-400 font-bold text-sm tracking-widest uppercase">© 2026 MaternalCare Plus | Secure Portal v1.0</p>
+            <p className="text-slate-500 font-bold mb-8 italic">&ldquo;Warm, Modern Maternal Healthcare&rdquo;</p>
+            <p className="text-slate-400 font-bold text-sm tracking-widest uppercase">© 2026 MaternalCare Plus · Care Portal</p>
          </div>
       </footer>
     </div>

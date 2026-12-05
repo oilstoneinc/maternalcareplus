@@ -1190,11 +1190,12 @@ export async function inviteHospital(email: string, hospitalName: string) {
  */
 export async function syncClerkAccount() {
   try {
+    await ensureMCHSchema()
     const user = await currentUser()
-    if (!user) return { success: false, error: 'No authenticated user' }
+    if (!user) return { success: false, error: 'Please sign in first to connect your account.' }
 
     const primaryEmail = user.emailAddresses[0]?.emailAddress
-    if (!primaryEmail) return { success: false, error: 'No email found in Clerk' }
+    if (!primaryEmail) return { success: false, error: 'No email address was found on your sign-in account.' }
     const normalizedEmail = primaryEmail.trim().toLowerCase()
 
     // 1. Check if user exists in DB by Clerk ID
@@ -1203,7 +1204,6 @@ export async function syncClerkAccount() {
     })
 
     // 1.5 If not found by Clerk ID, try by email using case-insensitive search
-    // (handles email casing mismatches between hospital pre-registration and Clerk)
     if (!dbUser) {
       dbUser = await db.query.users.findFirst({
         where: ilike(users.email, normalizedEmail)
@@ -1211,10 +1211,20 @@ export async function syncClerkAccount() {
 
       if (dbUser) {
         console.log(`Self-healing: Found pre-registered user ${dbUser.id} by email. Linking Clerk ID...`)
-        // Update the placeholder clerkId with their real Clerk ID!
         await db.update(users)
-          .set({ clerkId: user.id, isVerified: true, email: normalizedEmail })
+          .set({
+            clerkId: user.id,
+            isVerified: true,
+            isActive: true,
+            email: normalizedEmail,
+            firstName: user.firstName || dbUser.firstName,
+            lastName: user.lastName || dbUser.lastName,
+            updatedAt: new Date(),
+          })
           .where(eq(users.id, dbUser.id))
+        dbUser = await db.query.users.findFirst({
+          where: eq(users.id, dbUser.id),
+        })
       }
     }
 
@@ -1222,7 +1232,7 @@ export async function syncClerkAccount() {
     let role = dbUser?.role || (user.publicMetadata?.role as string) || null
 
     if (!role) {
-      role = 'hospital_staff' // Default for first-time provider signups
+      role = 'hospital_staff'
     }
 
     if (!dbUser) {
@@ -1230,24 +1240,31 @@ export async function syncClerkAccount() {
       const [insertedUser] = await db.insert(users).values({
         clerkId: user.id,
         email: normalizedEmail,
-        firstName: user.firstName || 'User',
-        lastName: user.lastName || '',
+        firstName: user.firstName || 'Staff',
+        lastName: user.lastName || 'Member',
         role: role as any,
         isVerified: true,
         isActive: true,
       }).returning()
       dbUser = insertedUser
     } else if (dbUser.role !== role) {
-       // DB is source of truth, synchronize Clerk metadata if they disagree
-       console.log(`Self-healing: Clerk/DB mismatch. Database role is ${dbUser.role}, Clerk is ${role}. Syncing Clerk.`)
-       role = dbUser.role
+      console.log(`Self-healing: Clerk/DB mismatch. Database role is ${dbUser.role}, Clerk is ${role}. Syncing Clerk.`)
+      role = dbUser.role
     }
 
-    // Ensure Clerk metadata is up to date
-    if (user.publicMetadata?.role !== role) {
-      await (await clerkClient()).users.updateUserMetadata(user.id, {
-        publicMetadata: { role: role }
-      })
+    // Ensure Clerk metadata is up to date (non-fatal if Clerk rate-limits or fails)
+    if (user.publicMetadata?.role !== role || (dbUser?.hospitalId && user.publicMetadata?.hospitalId !== dbUser.hospitalId)) {
+      try {
+        const client = await clerkClient()
+        await client.users.updateUserMetadata(user.id, {
+          publicMetadata: {
+            role: role,
+            ...(dbUser?.hospitalId ? { hospitalId: dbUser.hospitalId } : {}),
+          }
+        })
+      } catch (clerkErr) {
+        console.warn('[syncClerkAccount] Non-fatal Clerk metadata sync error:', clerkErr)
+      }
     }
 
     // 2. Hospital staff specific logic: ensure they have a valid invite or a pre-registered hospital
@@ -1309,9 +1326,10 @@ export async function syncClerkAccount() {
 
     revalidatePath('/')
     return { success: true, role, targetPath }
-  } catch (err) {
+  } catch (err: unknown) {
     console.error('Self-healing sync error:', err)
-    return { success: false, error: 'Critical sync failure' }
+    const msg = err instanceof Error ? err.message : 'Unable to finish connecting your account right now.'
+    return { success: false, error: msg }
   }
 }
 

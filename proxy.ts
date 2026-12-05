@@ -31,24 +31,24 @@ export default clerkMiddleware(
         (sessionClaims?.publicMetadata as { role?: string })?.role ||
         (sessionClaims?.unsafeMetadata as { role?: string })?.role;
 
-      if (pathname === "/" || pathname === "/dashboard") {
+      // Fast-path role routing when role is present in JWT claims.
+      // If role is missing from JWT claims (e.g. default Clerk session token),
+      // let app/page.tsx or app/dashboard/page.tsx resolve it from Neon DB.
+      if (role && (pathname === "/" || pathname === "/dashboard")) {
         switch (role) {
           case "pregnant_woman":
             return NextResponse.redirect(new URL("/dashboard/pregnant-woman", req.url));
           case "father":
             return NextResponse.redirect(new URL("/dashboard/father", req.url));
           case "midwife":
-            return NextResponse.redirect(new URL("/dashboard/hospital", req.url));
           case "hospital_staff":
             return NextResponse.redirect(new URL("/dashboard/hospital", req.url));
           case "admin":
             return NextResponse.redirect(new URL("/dashboard/admin", req.url));
-          default:
-            return NextResponse.redirect(new URL("/unauthorized", req.url));
         }
       }
 
-      if (role && pathname.startsWith("/dashboard/hospital") && role !== "hospital_staff" && role !== "admin") {
+      if (role && pathname.startsWith("/dashboard/hospital") && role !== "hospital_staff" && role !== "admin" && role !== "midwife") {
         return NextResponse.redirect(new URL("/unauthorized", req.url));
       }
       if (role && pathname.startsWith("/dashboard/midwife") && role !== "midwife" && role !== "admin") {

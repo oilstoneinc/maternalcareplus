@@ -94,7 +94,7 @@ export default function OfflineStatusBar() {
           ) : (
             <span className="inline-flex items-center gap-1.5 text-amber-800 font-bold">
               <WifiOff className="w-4 h-4" />
-              Offline Mode (Changes queued locally)
+              Offline Mode (Changes saved locally)
             </span>
           )}
 
@@ -141,7 +141,7 @@ export default function OfflineStatusBar() {
             className="h-8 rounded-xl text-xs font-bold border-slate-200"
           >
             <Database className="w-3.5 h-3.5 mr-1.5" />
-            Offline Vault ({cachedPregnancies.length})
+            Saved Records ({cachedPregnancies.length})
           </Button>
 
           <Button
@@ -188,10 +188,10 @@ export default function OfflineStatusBar() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Database className="w-5 h-5 text-[#D48BA1]" />
-              Offline Facility Vault & Sync Outbox
+              Saved Facility Records &amp; Sync Queue
             </DialogTitle>
             <DialogDescription>
-              Cached active pregnancies and queued clinical records stored locally for offline continuity.
+              Active pregnancies and unsent clinical updates saved on this computer for uninterrupted care when offline.
             </DialogDescription>
           </DialogHeader>
 

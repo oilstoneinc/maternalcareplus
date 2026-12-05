@@ -486,7 +486,7 @@ export default function HospitalDashboardClient({ user, data }: { user: any, dat
                 </div>
               )}
               <h1 className="text-3xl font-black text-slate-900 tracking-tight">MaternalCare Plus</h1>
-              <p className="text-slate-500 font-bold text-sm tracking-wide uppercase">Hospital Management Console</p>
+              <p className="text-slate-500 font-bold text-sm tracking-wide uppercase">Hospital Care Console</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-3 mt-4 md:mt-0">
@@ -496,7 +496,7 @@ export default function HospitalDashboardClient({ user, data }: { user: any, dat
             </Button>
             <Button onClick={() => setShowOnboarding(true)} className="bg-[#D48BA1] hover:bg-[#c47a90] font-bold py-5 px-6 rounded-xl shadow-md transition-all">
               <Plus className="w-5 h-5 mr-2" />
-              Onboard Patient
+              Register Patient
             </Button>
             {canManageStaff && (
               <Button

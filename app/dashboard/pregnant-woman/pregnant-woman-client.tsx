@@ -372,9 +372,9 @@ export default function PregnantWomanClient({ user, data }: { user: any, data: D
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">
-              Sweet Greetings, {data?.user?.firstName || user?.firstName}{data?.user?.lastName ? ` ${data.user.lastName}` : ''}!
+              Welcome back, {data?.user?.firstName || user?.firstName}{data?.user?.lastName ? ` ${data.user.lastName}` : ''}!
             </h1>
-            <p className="text-gray-600">You're making wonderful progress on your journey.</p>
+            <p className="text-gray-600">Here is a clear view of your antenatal journey and clinic updates.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
             <Button asChild variant="outline" className="rounded-full shadow-sm bg-white border-muted w-full sm:w-auto">
@@ -532,25 +532,35 @@ export default function PregnantWomanClient({ user, data }: { user: any, data: D
               </div>
             </CardContent>
           </Card>
-        ) : (
+        ) : data?.pastPregnancies && data.pastPregnancies.length > 0 ? (
           <Card className="border-none shadow-xl bg-gradient-to-br from-indigo-50/20 via-white to-white overflow-hidden ring-1 ring-black/5">
             <CardContent className="p-8">
               <div className="max-w-2xl">
                 <span className="text-sm font-bold text-[#D48BA1] mb-1 uppercase tracking-wider block">MCH Journey Completed</span>
-                <h2 className="text-3xl font-black text-gray-900 tracking-tight mb-3">Congratulations on your baby's delivery!</h2>
+                <h2 className="text-3xl font-black text-gray-900 tracking-tight mb-3">Congratulations on your baby&apos;s delivery!</h2>
                 <p className="text-slate-600 text-sm leading-relaxed mb-6">
-                  Your delivery record and child identification are registered. All historical antenatal visits, checkups, vitals, postnatal care, and child immunization progress are securely stored in your Digital MCH Books.
+                  Your delivery record and child details are registered. All antenatal visits, checkups, vitals, postnatal care, and child immunization progress remain safely stored in your Digital MCH Books.
                 </p>
-                {data?.pastPregnancies && data.pastPregnancies.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button asChild className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl">
-                      <Link href={`/dashboard/pregnant-woman/digital-mch-book?pregnancyId=${data.pastPregnancies[0].id}`}>
-                        <BookOpen className="w-4 h-4 mr-2" />
-                        Open Latest MCH Book
-                      </Link>
-                    </Button>
-                  </div>
-                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl">
+                    <Link href={`/dashboard/pregnant-woman/digital-mch-book?pregnancyId=${data.pastPregnancies[0].id}`}>
+                      <BookOpen className="w-4 h-4 mr-2" />
+                      Open Latest MCH Book
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-none shadow-xl bg-gradient-to-br from-pink-50/40 via-white to-white overflow-hidden ring-1 ring-black/5">
+            <CardContent className="p-8">
+              <div className="max-w-2xl">
+                <span className="text-sm font-bold text-[#D48BA1] mb-1 uppercase tracking-wider block">Getting Started</span>
+                <h2 className="text-3xl font-black text-gray-900 tracking-tight mb-3">Your pregnancy timeline is being prepared</h2>
+                <p className="text-slate-600 text-sm leading-relaxed">
+                  Your account is connected. Once your clinic records your pregnancy dates (LMP and expected delivery date), your weekly progress tracker, appointments, and Digital MCH Book will appear right here.
+                </p>
               </div>
             </CardContent>
           </Card>

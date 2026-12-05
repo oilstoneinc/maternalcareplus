@@ -66,15 +66,15 @@ export default function PartnerCardClient() {
       {/* Partner with us Card */}
       <div className="bg-slate-900 p-10 rounded-3xl flex flex-col justify-center items-center text-center shadow-2xl relative overflow-hidden group">
         <div className="absolute inset-0 bg-gradient-to-tr from-pink-500/10 via-transparent to-emerald-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700" />
-        <h3 className="text-3xl font-black text-white mb-6 z-10">Partner with us</h3>
+        <h3 className="text-3xl font-black text-white mb-6 z-10">Partner with MaternalCare+</h3>
         <p className="text-slate-400 font-semibold mb-8 z-10 leading-relaxed max-w-sm">
-          Request institutional access for your medical facility.
+          Bring digital antenatal care and shared MCH records to your maternity unit.
         </p>
         <button
           onClick={() => setIsOpen(true)}
           className="w-full bg-white/10 hover:bg-white/20 text-white font-black py-4 rounded-2xl border border-white/20 hover:border-white/30 transition-all duration-300 transform active:scale-95 shadow-lg shadow-black/20 z-10 tracking-wide"
         >
-          Request Institutional Access
+          Request Hospital Access
         </button>
       </div>
 
@@ -117,7 +117,7 @@ export default function PartnerCardClient() {
                     <h3 className="text-xl font-black text-slate-900">Institutional Access Request</h3>
                   </div>
                   <p className="text-xs text-slate-500 font-medium">
-                    Provide your facility details below. Verified admins will generate a secure onboarding invitation token.
+                    Share your facility details below. Once approved, we&apos;ll send a secure onboarding invitation to your administrator.
                   </p>
                 </div>
 
