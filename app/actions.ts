@@ -977,13 +977,27 @@ export async function getFatherDashboardData() {
  * Get data for the Admin Dashboard
  */
 export async function getAdminDashboardData() {
+  await ensureMCHSchema()
   const user = await currentUser()
   if (!user) throw new Error('Unauthorized')
 
-  // Get admin record
-  const dbUser = await db.query.users.findFirst({
+  // Get admin record (with email fallback self-healing)
+  let dbUser = await db.query.users.findFirst({
     where: eq(users.clerkId, user.id),
   })
+
+  if (!dbUser && user.emailAddresses?.[0]?.emailAddress) {
+    const primaryEmail = user.emailAddresses[0].emailAddress.trim().toLowerCase()
+    dbUser = await db.query.users.findFirst({
+      where: ilike(users.email, primaryEmail),
+    })
+    if (dbUser) {
+      await db
+        .update(users)
+        .set({ clerkId: user.id, isVerified: true, updatedAt: new Date() })
+        .where(eq(users.id, dbUser.id))
+    }
+  }
 
   if (!dbUser || dbUser.role !== 'admin') {
     throw new Error('Unauthorized role')
