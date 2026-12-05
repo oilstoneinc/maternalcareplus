@@ -1,15 +1,10 @@
 'use client'
 
 import { ArrowRight } from 'lucide-react'
-import InstallAppButton from '@/components/install-app-button'
 
 export default function MarketingHeaderActions() {
   return (
     <div className="flex items-center gap-2 sm:gap-4">
-      <InstallAppButton
-        variant="ghost"
-        className="hidden sm:inline-flex text-slate-600 hover:text-[#D48BA1]"
-      />
       <a
         href="/sign-in"
         className="hidden sm:inline-flex text-sm font-bold text-slate-600 hover:text-slate-900 transition-colors"

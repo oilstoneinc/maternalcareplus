@@ -6,7 +6,6 @@ import { redirect } from 'next/navigation'
 import PartnerCardClient from '@/components/partner-card-client'
 import ContactFormClient from '@/components/contact-form-client'
 import MarketingHeaderActions from '@/components/marketing-header-actions'
-import InstallAppFooter from '@/components/install-app-footer'
 
 export const dynamic = 'force-dynamic'
 
@@ -196,7 +195,6 @@ export default async function HomePage() {
             <h2 className="text-2xl font-black text-slate-900 mb-4">MaternalCare Plus</h2>
             <p className="text-slate-500 font-bold mb-8 italic">"Precision in Maternal Healthcare"</p>
             <p className="text-slate-400 font-bold text-sm tracking-widest uppercase">© 2026 MaternalCare Plus | Secure Portal v1.0</p>
-            <InstallAppFooter />
          </div>
       </footer>
     </div>

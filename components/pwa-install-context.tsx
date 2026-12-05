@@ -62,9 +62,6 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e as BeforeInstallPromptEvent)
-      if (localStorage.getItem(PWA_DISMISS_KEY) !== '1' && !isStandalone()) {
-        setShowBanner(true)
-      }
     }
 
     const onInstalled = () => {
