@@ -24,27 +24,21 @@
   <div class="card">
     <span class="badge">MOTHERS &amp; PARTNERS</span>
     <h1>MaternalCare+</h1>
-    <p id="message">Your digital antenatal book, appointments, lab updates, and partner support.</p>
+    <p id="message">Your digital antenatal book, appointments, lab updates, and partner support. Accounts are onboarded by your hospital.</p>
 
     <div id="offlineSummary" class="summary"></div>
 
-    <input id="portalUrl" type="url" value="https://maternalcareplus.vercel.app/dashboard" placeholder="https://maternalcareplus.vercel.app/dashboard" />
-    <button class="primary" onclick="connectNow()">Open My Care Portal</button>
-    <button class="secondary" onclick="openPartnerSignup()">Partner Invitation Sign-Up</button>
+    <input id="portalUrl" type="url" value="https://maternalcareplus.vercel.app" placeholder="https://maternalcareplus.vercel.app" />
+    <button class="primary" onclick="connectNow()">Open MaternalCare+ Home</button>
     <button class="secondary" onclick="useEmulatorLocal()">Local Dev (10.0.2.2:3000)</button>
     <div class="status" id="netStatus">Checking network status...</div>
   </div>
 
   <script>
-    function getBaseUrl() {
-      const url = document.getElementById('portalUrl').value.trim();
-      return url.replace(/\/dashboard.*$/, '').replace(/\/+$/, '') || 'https://maternalcareplus.vercel.app';
-    }
-
     function updateStatus() {
       const el = document.getElementById('netStatus');
       el.textContent = navigator.onLine
-        ? 'Connected — tap Open My Care Portal to continue.'
+        ? 'Connected — tap Open MaternalCare+ Home to continue.'
         : 'Offline mode — showing your saved maternal health summary if available.';
     }
 
@@ -78,19 +72,15 @@
       }
     }
 
-    function openPartnerSignup() {
-      window.location.href = `${getBaseUrl()}/sign-up/partner`;
-    }
-
     function useEmulatorLocal() {
-      const url = 'http://10.0.2.2:3000/dashboard';
+      const url = 'http://10.0.2.2:3000';
       document.getElementById('portalUrl').value = url;
       connectNow();
     }
 
     try {
       const saved = localStorage.getItem('mc_mobile_server_url');
-      if (saved && saved.includes('/dashboard') && !saved.includes('/dashboard/hospital')) {
+      if (saved && !saved.includes('/dashboard')) {
         document.getElementById('portalUrl').value = saved;
       }
     } catch {}

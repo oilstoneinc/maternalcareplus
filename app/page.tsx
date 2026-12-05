@@ -78,7 +78,7 @@ export default async function HomePage() {
                   href="/sign-in"
                   className="inline-flex items-center justify-center px-10 py-5 border border-transparent text-xl font-black rounded-3xl text-white bg-[#D48BA1] hover:bg-[#c47a90] shadow-xl shadow-pink-200/50 transition-all transform hover:-translate-y-1 w-full sm:w-auto"
                 >
-                  Pregnant Woman Portal — Sign In
+                  Mother &amp; Partner Portal — Sign In
                   <HeartPulse className="ml-3 w-6 h-6" />
                 </a>
                 <div className="text-sm font-bold text-slate-500 mt-2">

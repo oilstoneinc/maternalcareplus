@@ -3,9 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 const isDev = process.env.CAP_DEV === '1'
 const serverUrl =
   process.env.MATERNALCARE_SERVER_URL ||
-  (isDev
-    ? 'http://10.0.2.2:3000/dashboard'
-    : 'https://maternalcareplus.vercel.app/dashboard')
+  (isDev ? 'http://10.0.2.2:3000' : 'https://maternalcareplus.vercel.app')
 
 const config: CapacitorConfig = {
   appId: 'com.maternalcareplus.app',
@@ -18,8 +16,12 @@ const config: CapacitorConfig = {
     errorPath: 'index.html',
     allowNavigation: [
       'maternalcareplus.vercel.app',
+      '*.vercel.app',
       '*.clerk.accounts.dev',
+      '*.accounts.dev',
       '*.clerk.com',
+      'clerk.*',
+      'accounts.*',
       'accounts.google.com',
       '10.0.2.2',
       'localhost',

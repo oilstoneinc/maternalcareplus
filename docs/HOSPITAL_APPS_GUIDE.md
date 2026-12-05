@@ -3,7 +3,7 @@
 MaternalCare Plus provides two dedicated native client apps backed by the Next.js + Neon + Clerk platform:
 
 1. **Windows Desktop App (`desktop/`)** — For **Hospitals, Midwives, and Clinical Staff** (`/dashboard/hospital`).
-2. **Android App (`mobile/`)** — For **Pregnant Women & Partners/Fathers** (`/dashboard` -> routes to `/dashboard/pregnant-woman` or `/dashboard/father`).
+2. **Android App (`mobile/`)** — For **Pregnant Women & Partners/Fathers** (opens on the homepage `/` so users can view MaternalCare+ and tap **Sign In**, which routes signed-in mothers to `/dashboard/pregnant-woman` and partners to `/dashboard/father`).
 
 ---
 
@@ -40,7 +40,7 @@ npm run dist:win
 
 ## 2. Pregnant Woman & Partner Android App (`mobile/`)
 
-Built with **Capacitor** (`@capacitor/android`, appId `com.maternalcareplus.app`, appName `MaternalCare+`) wrapping `/dashboard`, which automatically routes signed-in users to `/dashboard/pregnant-woman` or `/dashboard/father`.
+Built with **Capacitor** (`@capacitor/android`, appId `com.maternalcareplus.app`, appName `MaternalCare+`) opening the MaternalCare+ homepage (`/`), where hospital-onboarded mothers and partners tap **Sign In** and route automatically to `/dashboard/pregnant-woman` or `/dashboard/father`.
 
 ### Features
 - Role-aware routing for **Pregnant Women** (pregnancy tracker, Digital MCH Book, appointments, lab results, midwife chat, partner invite) and **Partners/Fathers** (shared progress, partner checklist, read-only MCH book).
@@ -56,7 +56,7 @@ npm install
 # Sync web config & plugins to mobile/android/
 npm run sync
 
-# Or configure for local Android Emulator dev (http://10.0.2.2:3000/dashboard)
+# Or configure for local Android Emulator dev (http://10.0.2.2:3000)
 npm run sync:dev
 
 # Open in Android Studio to run on emulator/device or build signed APK / AAB

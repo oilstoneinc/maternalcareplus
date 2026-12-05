@@ -72,7 +72,10 @@ function isTrustedAppUrl(targetUrl, serverBaseUrl) {
     return (
       parsed.host === serverHost ||
       parsed.host.endsWith('.clerk.accounts.dev') ||
+      parsed.host.endsWith('.accounts.dev') ||
       parsed.host.endsWith('.clerk.com') ||
+      parsed.host.startsWith('clerk.') ||
+      parsed.host.startsWith('accounts.') ||
       parsed.host === 'accounts.google.com'
     )
   } catch {

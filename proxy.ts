@@ -10,54 +10,65 @@ const isPublicRoute = createRouteMatcher([
   "/unauthorized(.*)",
 ]);
 
-export default clerkMiddleware(async (auth, req) => {
-  if (!isPublicRoute(req)) {
-    await auth.protect();
-  }
-
-  const { userId, sessionClaims } = await auth();
-
-  if (userId) {
-    const role =
-      (sessionClaims?.publicMetadata as { role?: string })?.role ||
-      (sessionClaims?.unsafeMetadata as { role?: string })?.role;
-
+export default clerkMiddleware(
+  async (auth, req) => {
     const pathname = req.nextUrl.pathname;
 
-    if (pathname === "/" || pathname === "/dashboard") {
-      switch (role) {
-        case "pregnant_woman":
-          return NextResponse.redirect(new URL("/dashboard/pregnant-woman", req.url));
-        case "father":
-          return NextResponse.redirect(new URL("/dashboard/father", req.url));
-        case "midwife":
-          return NextResponse.redirect(new URL("/dashboard/midwife", req.url));
-        case "hospital_staff":
-          return NextResponse.redirect(new URL("/dashboard/hospital", req.url));
-        case "admin":
-          return NextResponse.redirect(new URL("/dashboard/admin", req.url));
-        default:
-          return NextResponse.redirect(new URL("/unauthorized", req.url));
+    if (!isPublicRoute(req)) {
+      if (pathname.startsWith("/api/")) {
+        await auth.protect();
+      } else {
+        await auth.protect({
+          unauthenticatedUrl: new URL("/sign-in", req.url).toString(),
+        });
       }
     }
 
-    if (role && pathname.startsWith("/dashboard/hospital") && role !== "hospital_staff" && role !== "admin") {
-      return NextResponse.redirect(new URL("/unauthorized", req.url));
+    const { userId, sessionClaims } = await auth();
+
+    if (userId) {
+      const role =
+        (sessionClaims?.publicMetadata as { role?: string })?.role ||
+        (sessionClaims?.unsafeMetadata as { role?: string })?.role;
+
+      if (pathname === "/" || pathname === "/dashboard") {
+        switch (role) {
+          case "pregnant_woman":
+            return NextResponse.redirect(new URL("/dashboard/pregnant-woman", req.url));
+          case "father":
+            return NextResponse.redirect(new URL("/dashboard/father", req.url));
+          case "midwife":
+            return NextResponse.redirect(new URL("/dashboard/hospital", req.url));
+          case "hospital_staff":
+            return NextResponse.redirect(new URL("/dashboard/hospital", req.url));
+          case "admin":
+            return NextResponse.redirect(new URL("/dashboard/admin", req.url));
+          default:
+            return NextResponse.redirect(new URL("/unauthorized", req.url));
+        }
+      }
+
+      if (role && pathname.startsWith("/dashboard/hospital") && role !== "hospital_staff" && role !== "admin") {
+        return NextResponse.redirect(new URL("/unauthorized", req.url));
+      }
+      if (role && pathname.startsWith("/dashboard/midwife") && role !== "midwife" && role !== "admin") {
+        return NextResponse.redirect(new URL("/unauthorized", req.url));
+      }
+      if (role && pathname.startsWith("/dashboard/pregnant-woman") && role !== "pregnant_woman" && role !== "admin") {
+        return NextResponse.redirect(new URL("/unauthorized", req.url));
+      }
+      if (role && pathname.startsWith("/dashboard/father") && role !== "father" && role !== "admin") {
+        return NextResponse.redirect(new URL("/unauthorized", req.url));
+      }
+      if (role && pathname.startsWith("/dashboard/admin") && role !== "admin") {
+        return NextResponse.redirect(new URL("/unauthorized", req.url));
+      }
     }
-    if (role && pathname.startsWith("/dashboard/midwife") && role !== "midwife" && role !== "admin") {
-      return NextResponse.redirect(new URL("/unauthorized", req.url));
-    }
-    if (role && pathname.startsWith("/dashboard/pregnant-woman") && role !== "pregnant_woman" && role !== "admin") {
-      return NextResponse.redirect(new URL("/unauthorized", req.url));
-    }
-    if (role && pathname.startsWith("/dashboard/father") && role !== "father" && role !== "admin") {
-      return NextResponse.redirect(new URL("/unauthorized", req.url));
-    }
-    if (role && pathname.startsWith("/dashboard/admin") && role !== "admin") {
-      return NextResponse.redirect(new URL("/unauthorized", req.url));
-    }
+  },
+  {
+    signInUrl: "/sign-in",
   }
-});
+);
 
 export const config = {
   matcher: [
