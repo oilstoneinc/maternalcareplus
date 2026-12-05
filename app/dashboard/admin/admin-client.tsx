@@ -24,7 +24,10 @@ import {
   MapPin,
   Link as LinkIcon,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Phone,
+  Baby,
+  AlertTriangle,
 } from 'lucide-react'
 import {
   PieChart,
@@ -44,7 +47,8 @@ interface AdminDashboardProps {
 
 export default function AdminDashboardClient({ user, data }: AdminDashboardProps) {
   const [searchTerm, setSearchTerm] = useState('')
-  const [activeTab, setActiveTab] = useState('pregnant_women')
+  const [activeTab, setActiveTab] = useState('hospitals')
+  const [hospitalSection, setHospitalSection] = useState<Record<string, 'patients' | 'staff'>>({})
   const [assigningUser, setAssigningUser] = useState<string | null>(null)
   const [selectedHospital, setSelectedHospital] = useState('')
   const [isUpdating, setIsUpdating] = useState(false)
@@ -229,15 +233,79 @@ export default function AdminDashboardClient({ user, data }: AdminDashboardProps
   const userCounts = data?.userCounts || []
   const allUsers = data?.allUsers || []
   const allHospitals = data?.allHospitals || []
+  const hospitalMetrics = data?.hospitalMetrics || []
+  const nationalMetrics = data?.nationalMetrics || {
+    totalHospitals: allHospitals.length,
+    verifiedHospitals: allHospitals.filter((h: any) => h.isVerified).length,
+    totalPregnantWomen: allUsers.filter((u: any) => u.role === 'pregnant_woman').length,
+    totalActivePregnancies: 0,
+    totalSuccessfulDeliveries: 0,
+    totalPregnanciesLostFacility: 0,
+    totalPregnanciesLostHistory: 0,
+    totalPregnanciesLost: 0,
+    nationalDeliverySuccessRate: null,
+  }
 
   const COLORS = ['#6366f1', '#f43f5e', '#10b981', '#f59e0b', '#8b5cf6']
 
   const stats = [
-    { label: 'Total Users', value: allUsers.length, icon: Users, color: 'text-blue-500' },
-    { label: 'Hospitals', value: allHospitals.length, icon: Building2, color: 'text-indigo-500' },
-    { label: 'DB Connections', value: 'Active', icon: Database, color: 'text-purple-500' },
-    { label: 'Security', value: 'High', icon: Shield, color: 'text-green-500' },
+    {
+      label: 'Hospitals',
+      value: nationalMetrics.totalHospitals,
+      sub: `${nationalMetrics.verifiedHospitals} verified facilities`,
+      icon: Building2,
+      color: 'text-indigo-500',
+    },
+    {
+      label: 'Pregnant Women',
+      value: nationalMetrics.totalPregnantWomen,
+      sub: `${nationalMetrics.totalActivePregnancies} active pregnancies`,
+      icon: Heart,
+      color: 'text-pink-500',
+    },
+    {
+      label: 'Successful Deliveries',
+      value: nationalMetrics.totalSuccessfulDeliveries,
+      sub:
+        nationalMetrics.nationalDeliverySuccessRate !== null
+          ? `${nationalMetrics.nationalDeliverySuccessRate}% delivery success rate`
+          : 'No concluded outcomes yet',
+      icon: Baby,
+      color: 'text-emerald-600',
+    },
+    {
+      label: 'Pregnancies Lost',
+      value: nationalMetrics.totalPregnanciesLost,
+      sub: `${nationalMetrics.totalPregnanciesLostFacility} in-facility · ${nationalMetrics.totalPregnanciesLostHistory} prior history`,
+      icon: AlertTriangle,
+      color: 'text-rose-500',
+    },
   ]
+
+  const query = searchTerm.trim().toLowerCase()
+  const filteredHospitalMetrics = hospitalMetrics.filter((h: any) => {
+    if (!query) return true
+    const matchesHospital =
+      String(h.name || '').toLowerCase().includes(query) ||
+      String(h.code || '').toLowerCase().includes(query) ||
+      String(h.mainEmail || '').toLowerCase().includes(query) ||
+      String(h.phone || '').toLowerCase().includes(query) ||
+      String(h.city || '').toLowerCase().includes(query) ||
+      String(h.region || '').toLowerCase().includes(query)
+    const matchesPatient = (h.pregnantWomen || []).some(
+      (w: any) =>
+        `${w.firstName} ${w.lastName}`.toLowerCase().includes(query) ||
+        String(w.email || '').toLowerCase().includes(query) ||
+        String(w.phone || '').toLowerCase().includes(query) ||
+        String(w.ghanaCardId || '').toLowerCase().includes(query)
+    )
+    const matchesStaff = (h.staff || []).some(
+      (s: any) =>
+        `${s.firstName} ${s.lastName}`.toLowerCase().includes(query) ||
+        String(s.email || '').toLowerCase().includes(query)
+    )
+    return matchesHospital || matchesPatient || matchesStaff
+  })
 
   const handleAssign = async (userId: string) => {
     if (!userId || !selectedHospital) return
@@ -295,6 +363,9 @@ export default function AdminDashboardClient({ user, data }: AdminDashboardProps
                 <stat.icon className={`h-4 w-4 ${stat.color}`} />
               </div>
               <h3 className="text-2xl font-bold tracking-tight">{stat.value}</h3>
+              {stat.sub && (
+                <p className="text-[11px] font-medium text-slate-500 mt-1">{stat.sub}</p>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -335,59 +406,104 @@ export default function AdminDashboardClient({ user, data }: AdminDashboardProps
                     <Heart className="h-4 w-4 text-pink-500" />
                     Pregnant Women (System-wide by Hospital)
                   </h3>
-                  
-                  {allHospitals.map((hospital: any) => {
-                    const hospitalPatients = allUsers.filter((u: any) => u.hospitalId === hospital.id && u.role === 'pregnant_woman');
-                    if (hospitalPatients.length === 0) return null;
+
+                  {filteredHospitalMetrics.map((hospital: any) => {
+                    const hospitalPatients = (hospital.pregnantWomen || []).filter((w: any) => {
+                      if (!query) return true
+                      return (
+                        `${w.firstName} ${w.lastName}`.toLowerCase().includes(query) ||
+                        String(w.email || '').toLowerCase().includes(query) ||
+                        String(w.phone || '').toLowerCase().includes(query) ||
+                        String(w.ghanaCardId || '').toLowerCase().includes(query) ||
+                        String(hospital.name || '').toLowerCase().includes(query)
+                      )
+                    })
+                    if (hospitalPatients.length === 0) return null
 
                     return (
                       <div key={hospital.id} className="border border-pink-100 rounded-xl overflow-hidden mb-6 bg-white shadow-sm">
-                        <div className="p-4 bg-pink-50/50 flex items-center justify-between border-b border-pink-100">
-                           <div className="flex items-center gap-3">
-                             <div className="p-2 bg-pink-100 rounded-lg">
-                                <Building2 className="h-5 w-5 text-pink-700" />
-                             </div>
-                             <div>
-                               <h3 className="font-bold text-slate-900">{hospital.name}</h3>
-                               <p className="text-xs text-slate-500 font-mono tracking-widest">{hospital.code}</p>
-                             </div>
-                           </div>
-                           <Badge className="bg-pink-100 text-pink-700 hover:bg-pink-200 border-none">
-                             {hospitalPatients.length} Patient{hospitalPatients.length !== 1 && 's'}
-                           </Badge>
+                        <div className="p-4 bg-pink-50/50 flex flex-wrap items-center justify-between gap-3 border-b border-pink-100">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-pink-100 rounded-lg">
+                              <Building2 className="h-5 w-5 text-pink-700" />
+                            </div>
+                            <div>
+                              <h3 className="font-bold text-slate-900">{hospital.name}</h3>
+                              <p className="text-xs text-slate-500 font-mono">
+                                {hospital.code} · {hospital.mainEmail || 'No email'} · {hospital.phone || 'No phone'}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge className="bg-pink-100 text-pink-700 hover:bg-pink-200 border-none">
+                            {hospitalPatients.length} Patient{hospitalPatients.length !== 1 && 's'}
+                          </Badge>
                         </div>
 
                         <div className="overflow-x-auto">
                           <table className="w-full text-left border-collapse">
                             <thead className="bg-slate-50 text-[10px] font-black text-slate-600 uppercase tracking-widest border-b">
-                               <tr>
-                                  <th className="px-6 py-3">Patient Name</th>
-                                  <th className="px-6 py-3">Email</th>
-                                  <th className="px-6 py-3 text-right">Role</th>
-                               </tr>
+                              <tr>
+                                <th className="px-5 py-3">Patient Name</th>
+                                <th className="px-5 py-3">Email &amp; Phone</th>
+                                <th className="px-5 py-3">IDs</th>
+                                <th className="px-5 py-3">Pregnancy</th>
+                                <th className="px-5 py-3 text-right">Status</th>
+                              </tr>
                             </thead>
                             <tbody className="divide-y divide-border/50">
-                              {hospitalPatients.map((u: any) => (
-                                <tr key={u.id} className="hover:bg-pink-50/20 transition-colors">
-                                  <td className="px-6 py-4">
-                                    <span className="text-sm font-bold text-slate-800">{u.firstName} {u.lastName}</span>
-                                  </td>
-                                  <td className="px-6 py-4">
-                                    <span className="text-xs text-muted-foreground font-mono">{u.email}</span>
-                                  </td>
-                                  <td className="px-6 py-4 text-right">
-                                     <Badge className="bg-pink-50 text-pink-600 border-pink-200">Patient</Badge>
-                                  </td>
-                                </tr>
-                              ))}
+                              {hospitalPatients.map((u: any) => {
+                                const status = u.latestPregnancy?.status || 'registered'
+                                return (
+                                  <tr key={u.id} className="hover:bg-pink-50/20 transition-colors">
+                                    <td className="px-5 py-3.5">
+                                      <span className="text-sm font-bold text-slate-800">{u.firstName} {u.lastName}</span>
+                                    </td>
+                                    <td className="px-5 py-3.5">
+                                      <div className="text-xs text-slate-600 font-mono">{u.email}</div>
+                                      <div className="text-[11px] text-slate-500">{u.phone || 'No phone'}</div>
+                                    </td>
+                                    <td className="px-5 py-3.5 text-xs text-slate-600">
+                                      <div>{u.ghanaCardId || 'No Ghana Card'}</div>
+                                      {u.nhisNumber && <div className="text-[11px] text-slate-400">NHIS: {u.nhisNumber}</div>}
+                                    </td>
+                                    <td className="px-5 py-3.5 text-xs text-slate-600">
+                                      {u.latestPregnancy ? (
+                                        <div>
+                                          <div>Week {u.latestPregnancy.gestationalAge ?? '—'} · G{u.latestPregnancy.gravidity}P{u.latestPregnancy.parity}</div>
+                                          <div className="text-[11px] text-slate-400">
+                                            EDD: {u.latestPregnancy.edd ? new Date(u.latestPregnancy.edd).toLocaleDateString() : 'N/A'}
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <span className="text-slate-400">No timeline yet</span>
+                                      )}
+                                    </td>
+                                    <td className="px-5 py-3.5 text-right">
+                                      <Badge
+                                        className={
+                                          status === 'completed'
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                            : status === 'terminated'
+                                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                              : status === 'complicated'
+                                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                                : 'bg-pink-50 text-pink-700 border-pink-200'
+                                        }
+                                      >
+                                        {status === 'terminated' ? 'Loss Recorded' : status}
+                                      </Badge>
+                                    </td>
+                                  </tr>
+                                )
+                              })}
                             </tbody>
                           </table>
                         </div>
                       </div>
                     )
                   })}
-                  
-                  {allHospitals.every((h: any) => allUsers.filter((u: any) => u.hospitalId === h.id && u.role === 'pregnant_woman').length === 0) && (
+
+                  {filteredHospitalMetrics.every((h: any) => (h.pregnantWomen || []).length === 0) && (
                     <div className="text-center py-12 border rounded-xl border-dashed">
                       <p className="text-sm text-slate-500">No pregnant women registered yet.</p>
                     </div>
@@ -396,72 +512,268 @@ export default function AdminDashboardClient({ user, data }: AdminDashboardProps
               </TabsContent>
 
               <TabsContent value="hospitals" className="p-0 space-y-6">
-                <div className="p-6">
-                   <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-                     <Building2 className="h-4 w-4 text-indigo-500" />
-                     Hospitals & Clinical Staff
-                   </h3>
-                   
-                   {allHospitals.map((hospital: any) => {
-                     const hospitalStaff = allUsers.filter((u: any) => u.hospitalId === hospital.id && u.role !== 'pregnant_woman');
+                <div className="p-6 space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <Building2 className="h-4 w-4 text-indigo-500" />
+                      Registered Hospitals, Contacts &amp; Government Outcome Metrics
+                    </h3>
+                    <span className="text-xs text-slate-500 font-medium">
+                      Showing {filteredHospitalMetrics.length} of {hospitalMetrics.length} facilities
+                    </span>
+                  </div>
 
-                     return (
-                       <div key={hospital.id} className="border border-indigo-100 rounded-xl overflow-hidden mb-6 bg-white shadow-sm">
-                         <div className="p-4 bg-indigo-50/50 flex items-center justify-between border-b border-indigo-100">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 bg-indigo-100 rounded-lg">
-                                 <Building2 className="h-5 w-5 text-indigo-700" />
+                  {filteredHospitalMetrics.map((hospital: any) => {
+                    const m = hospital.metrics || {}
+                    const activeSub = hospitalSection[hospital.id] || 'patients'
+                    const womenList = hospital.pregnantWomen || []
+                    const staffList = hospital.staff || []
+
+                    return (
+                      <div key={hospital.id} className="border border-indigo-100 rounded-2xl overflow-hidden bg-white shadow-sm">
+                        {/* Hospital Header */}
+                        <div className="p-4 sm:p-5 bg-indigo-50/40 border-b border-indigo-100 space-y-3">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-start gap-3">
+                              <div className="p-2.5 bg-indigo-100 rounded-xl shrink-0">
+                                <Building2 className="h-5 w-5 text-indigo-700" />
                               </div>
                               <div>
-                                <h3 className="font-bold text-slate-900">{hospital.name}</h3>
-                                <p className="text-xs text-slate-500 font-mono tracking-widest">{hospital.code} • {hospital.city}, {hospital.region}</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="font-black text-slate-900 text-base">{hospital.name}</h3>
+                                  <Badge variant="outline" className="text-[10px] font-mono border-indigo-200 text-indigo-700">
+                                    {hospital.code}
+                                  </Badge>
+                                  <Badge
+                                    className={
+                                      hospital.isVerified
+                                        ? 'bg-emerald-100 text-emerald-800 border-none text-[10px]'
+                                        : 'bg-amber-100 text-amber-800 border-none text-[10px]'
+                                    }
+                                  >
+                                    {hospital.isVerified ? 'Verified Facility' : 'Pending Setup'}
+                                  </Badge>
+                                </div>
+                                <p className="text-xs text-slate-600 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span>{hospital.type || 'Hospital'}</span>
+                                  <span>•</span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin className="h-3 w-3 text-slate-400" />
+                                    {hospital.address && hospital.address !== 'Default Address' && hospital.address !== 'Pending Setup'
+                                      ? `${hospital.address}, `
+                                      : ''}
+                                    {hospital.city}, {hospital.region}
+                                  </span>
+                                </p>
                               </div>
                             </div>
-                            <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 border-none">
-                              {hospitalStaff.length} Staff Member{hospitalStaff.length !== 1 && 's'}
-                            </Badge>
-                         </div>
 
-                         <div className="overflow-x-auto">
-                           <table className="w-full text-left border-collapse">
-                             <thead className="bg-slate-50 text-[10px] font-black text-slate-600 uppercase tracking-widest border-b">
+                            <div className="text-right text-[11px] text-slate-500">
+                              Registered {hospital.createdAt ? new Date(hospital.createdAt).toLocaleDateString() : 'N/A'}
+                            </div>
+                          </div>
+
+                          {/* Hospital Registration Contact Strip */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                            <div className="bg-white rounded-xl border border-indigo-100/80 px-3 py-2">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Main Registration Email</p>
+                              <p className="text-xs font-mono font-semibold text-slate-800 truncate flex items-center gap-1.5 mt-0.5">
+                                <Mail className="h-3.5 w-3.5 text-[#D48BA1] shrink-0" />
+                                {hospital.mainEmail || 'Not recorded'}
+                              </p>
+                            </div>
+                            <div className="bg-white rounded-xl border border-indigo-100/80 px-3 py-2">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hospital Phone Number</p>
+                              <p className="text-xs font-semibold text-slate-800 flex items-center gap-1.5 mt-0.5">
+                                <Phone className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                                {hospital.phone && hospital.phone !== '0000000000' ? hospital.phone : 'Not provided'}
+                              </p>
+                            </div>
+                            <div className="bg-white rounded-xl border border-indigo-100/80 px-3 py-2">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Care Team Roster</p>
+                              <p className="text-xs font-semibold text-slate-800 flex items-center gap-1.5 mt-0.5">
+                                <Users className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+                                {m.staffCount ?? staffList.length} Staff Member{(m.staffCount ?? staffList.length) === 1 ? '' : 's'}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Government Clinical Outcome Metrics Strip */}
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
+                            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5">
+                              <p className="text-[10px] font-bold uppercase text-slate-400">Pregnant Women</p>
+                              <p className="text-lg font-black text-slate-900">{m.totalPregnantWomen ?? 0}</p>
+                            </div>
+                            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5">
+                              <p className="text-[10px] font-bold uppercase text-slate-400">Active / High Risk</p>
+                              <p className="text-lg font-black text-indigo-700">
+                                {m.activePregnancies ?? 0}
+                                <span className="text-xs font-bold text-amber-600 ml-1">({m.highRiskPregnancies ?? 0} risk)</span>
+                              </p>
+                            </div>
+                            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5">
+                              <p className="text-[10px] font-bold uppercase text-slate-400">Deliveries</p>
+                              <p className="text-lg font-black text-emerald-700">{m.successfulDeliveries ?? 0}</p>
+                            </div>
+                            <div className="bg-white rounded-xl border border-slate-200/80 p-2.5">
+                              <p className="text-[10px] font-bold uppercase text-slate-400">Delivery Success Rate</p>
+                              <p className="text-lg font-black text-emerald-700">
+                                {m.successfulDeliveryRate !== null && m.successfulDeliveryRate !== undefined
+                                  ? `${m.successfulDeliveryRate}%`
+                                  : '—'}
+                              </p>
+                            </div>
+                            <div className="bg-white rounded-xl border border-rose-200/80 p-2.5 col-span-2 sm:col-span-1">
+                              <p className="text-[10px] font-bold uppercase text-rose-500">Pregnancies Lost</p>
+                              <p className="text-lg font-black text-rose-700">{m.pregnanciesLostTotal ?? 0}</p>
+                              <p className="text-[10px] text-slate-500">
+                                {m.pregnanciesLostFacility ?? 0} facility · {m.pregnanciesLostHistory ?? 0} prior
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Inner Section Switcher: Pregnant Women vs Clinical Staff */}
+                        <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setHospitalSection((prev) => ({ ...prev, [hospital.id]: 'patients' }))}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                              activeSub === 'patients'
+                                ? 'bg-[#D48BA1] text-white shadow-sm'
+                                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            Pregnant Women ({womenList.length})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setHospitalSection((prev) => ({ ...prev, [hospital.id]: 'staff' }))}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                              activeSub === 'staff'
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            Clinical Staff ({staffList.length})
+                          </button>
+                        </div>
+
+                        {activeSub === 'patients' ? (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead className="bg-slate-50 text-[10px] font-black text-slate-600 uppercase tracking-widest border-b">
                                 <tr>
-                                   <th className="px-6 py-3">Staff Name</th>
-                                   <th className="px-6 py-3">Email</th>
-                                   <th className="px-6 py-3 text-right">Role</th>
+                                  <th className="px-5 py-3">Mother&apos;s Name</th>
+                                  <th className="px-5 py-3">Contact</th>
+                                  <th className="px-5 py-3">Ghana Card / NHIS</th>
+                                  <th className="px-5 py-3">Pregnancy</th>
+                                  <th className="px-5 py-3 text-right">Outcome</th>
                                 </tr>
-                             </thead>
-                             <tbody className="divide-y divide-border/50">
-                               {hospitalStaff.map((u: any) => (
-                                 <tr key={u.id} className="hover:bg-indigo-50/20 transition-colors">
-                                   <td className="px-6 py-4">
-                                     <span className="text-sm font-bold text-slate-800">{u.firstName} {u.lastName}</span>
-                                   </td>
-                                   <td className="px-6 py-4">
-                                     <span className="text-xs text-muted-foreground font-mono">{u.email}</span>
-                                   </td>
-                                   <td className="px-6 py-4 text-right">
-                                      <Badge variant="outline" className="text-slate-500 border-slate-200">
-                                        {u.role === 'hospital_staff' ? 'Admin' : (u.role || 'Staff').replace('_', ' ')}
+                              </thead>
+                              <tbody className="divide-y divide-border/50">
+                                {womenList.map((w: any) => {
+                                  const st = w.latestPregnancy?.status || 'registered'
+                                  return (
+                                    <tr key={w.id} className="hover:bg-pink-50/20 transition-colors">
+                                      <td className="px-5 py-3">
+                                        <span className="text-sm font-bold text-slate-800">{w.firstName} {w.lastName}</span>
+                                      </td>
+                                      <td className="px-5 py-3">
+                                        <div className="text-xs font-mono text-slate-600">{w.email}</div>
+                                        <div className="text-[11px] text-slate-500">{w.phone || 'No phone'}</div>
+                                      </td>
+                                      <td className="px-5 py-3 text-xs text-slate-600">
+                                        <div>{w.ghanaCardId || '—'}</div>
+                                        {w.nhisNumber && <div className="text-[11px] text-slate-400">NHIS: {w.nhisNumber}</div>}
+                                      </td>
+                                      <td className="px-5 py-3 text-xs text-slate-600">
+                                        {w.latestPregnancy ? (
+                                          <div>
+                                            <div>Week {w.latestPregnancy.gestationalAge ?? '—'} · G{w.latestPregnancy.gravidity}P{w.latestPregnancy.parity}</div>
+                                            <div className="text-[11px] text-slate-400">
+                                              EDD: {w.latestPregnancy.edd ? new Date(w.latestPregnancy.edd).toLocaleDateString() : 'N/A'}
+                                            </div>
+                                          </div>
+                                        ) : (
+                                          <span className="text-slate-400">Not recorded</span>
+                                        )}
+                                      </td>
+                                      <td className="px-5 py-3 text-right">
+                                        <Badge
+                                          className={
+                                            st === 'completed'
+                                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                              : st === 'terminated'
+                                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                                : st === 'complicated'
+                                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                                  : 'bg-pink-50 text-pink-700 border-pink-200'
+                                          }
+                                        >
+                                          {st === 'terminated' ? 'Pregnancy Lost' : st === 'completed' ? 'Delivered' : st}
+                                        </Badge>
+                                      </td>
+                                    </tr>
+                                  )
+                                })}
+                                {womenList.length === 0 && (
+                                  <tr>
+                                    <td colSpan={5} className="px-5 py-6 text-center text-xs text-slate-400">
+                                      No pregnant women registered at this hospital yet.
+                                    </td>
+                                  </tr>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead className="bg-slate-50 text-[10px] font-black text-slate-600 uppercase tracking-widest border-b">
+                                <tr>
+                                  <th className="px-5 py-3">Staff Name</th>
+                                  <th className="px-5 py-3">Email &amp; Phone</th>
+                                  <th className="px-5 py-3 text-right">Role</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-border/50">
+                                {staffList.map((u: any) => (
+                                  <tr key={u.id} className="hover:bg-indigo-50/20 transition-colors">
+                                    <td className="px-5 py-3">
+                                      <span className="text-sm font-bold text-slate-800">{u.firstName} {u.lastName}</span>
+                                    </td>
+                                    <td className="px-5 py-3">
+                                      <div className="text-xs text-muted-foreground font-mono">{u.email}</div>
+                                      {u.phone && <div className="text-[11px] text-slate-500">{u.phone}</div>}
+                                    </td>
+                                    <td className="px-5 py-3 text-right">
+                                      <Badge variant="outline" className="text-slate-600 border-slate-200">
+                                        {u.role === 'hospital_staff' ? 'Hospital Admin' : (u.role || 'Staff').replace('_', ' ')}
                                       </Badge>
-                                   </td>
-                                 </tr>
-                               ))}
-                               {hospitalStaff.length === 0 && (
-                                 <tr><td colSpan={3} className="px-6 py-6 text-center text-xs text-slate-400">No staff registered yet.</td></tr>
-                               )}
-                             </tbody>
-                           </table>
-                         </div>
-                       </div>
-                     )
-                   })}
-                   
-                   {allHospitals.length === 0 && (
-                     <div className="text-center py-12 border rounded-xl border-dashed">
-                       <p className="text-sm text-slate-500">No hospitals registered yet.</p>
-                     </div>
-                   )}
+                                    </td>
+                                  </tr>
+                                ))}
+                                {staffList.length === 0 && (
+                                  <tr>
+                                    <td colSpan={3} className="px-5 py-6 text-center text-xs text-slate-400">
+                                      No clinical staff registered yet.
+                                    </td>
+                                  </tr>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+
+                  {filteredHospitalMetrics.length === 0 && (
+                    <div className="text-center py-12 border rounded-xl border-dashed">
+                      <p className="text-sm text-slate-500">No hospitals match your search.</p>
+                    </div>
+                  )}
                 </div>
               </TabsContent>
 

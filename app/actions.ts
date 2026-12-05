@@ -1003,16 +1003,164 @@ export async function getAdminDashboardData() {
     throw new Error('Unauthorized role')
   }
 
-  // Get all users
+  // Get all users (increase limit so national admin sees full facility rosters)
   const allUsers = await db.query.users.findMany({
     orderBy: [desc(users.createdAt)],
-    limit: 100,
+    limit: 1000,
   })
 
   // Get all hospitals
   const allHospitals = await db.query.hospitals.findMany({
-    orderBy: [desc(hospitals.name)],
+    orderBy: [desc(hospitals.createdAt)],
   })
+
+  // Get all pregnancies, deliveries, and previous pregnancy outcomes for national & hospital metrics
+  const [allPregnancies, allDeliveries, allPreviousPregnancies] = await Promise.all([
+    db.query.pregnancies.findMany({ orderBy: [desc(pregnancies.createdAt)] }),
+    db.query.deliveries.findMany({ orderBy: [desc(deliveries.deliveryDate)] }),
+    db.query.previousPregnancies.findMany(),
+  ])
+
+  const userById = new Map(allUsers.map((u) => [u.id, u]))
+
+  // Build rich per-hospital profiles & government outcome metrics
+  const hospitalMetrics = allHospitals.map((hospital) => {
+    const staff = allUsers.filter(
+      (u) => u.hospitalId === hospital.id && u.role !== 'pregnant_woman' && u.role !== 'father'
+    )
+
+    const hospitalPregnancies = allPregnancies.filter((p) => p.hospitalId === hospital.id)
+    const hospitalDeliveries = allDeliveries.filter((d) => d.hospitalId === hospital.id)
+
+    // Collect every pregnant woman registered at this hospital (by user.hospitalId or pregnancy.hospitalId)
+    const patientMap = new Map<string, typeof allUsers[number]>()
+    for (const u of allUsers) {
+      if (u.role === 'pregnant_woman' && u.hospitalId === hospital.id) {
+        patientMap.set(u.id, u)
+      }
+    }
+    for (const p of hospitalPregnancies) {
+      const u = userById.get(p.userId)
+      if (u && !patientMap.has(u.id)) {
+        patientMap.set(u.id, u)
+      }
+    }
+
+    const pregnantWomen = Array.from(patientMap.values()).map((patient) => {
+      const patientPregs = hospitalPregnancies.filter((p) => p.userId === patient.id)
+      const latest = patientPregs[0] || allPregnancies.find((p) => p.userId === patient.id) || null
+      return {
+        id: patient.id,
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        email: patient.email,
+        phone: patient.phone,
+        ghanaCardId: patient.ghanaCardId,
+        nhisNumber: patient.nhisNumber,
+        createdAt: patient.createdAt,
+        pregnancyCount: patientPregs.length,
+        latestPregnancy: latest
+          ? {
+              id: latest.id,
+              status: latest.status,
+              gestationalAge: latest.gestationalAge ?? calcGestationalAgeWeeks(latest.lmp),
+              edd: latest.edd,
+              gravidity: latest.gravidity,
+              parity: latest.parity,
+              riskFactors: latest.riskFactors || [],
+            }
+          : null,
+      }
+    })
+
+    // Deduplicate successful deliveries by pregnancyId (delivery record OR completed pregnancy)
+    const deliveredPregIds = new Set<string>()
+    for (const d of hospitalDeliveries) {
+      deliveredPregIds.add(d.pregnancyId)
+    }
+    for (const p of hospitalPregnancies) {
+      if (p.status === 'completed') {
+        deliveredPregIds.add(p.id)
+      }
+    }
+
+    const activePregnancies = hospitalPregnancies.filter(
+      (p) => p.status === 'active' || p.status === 'complicated'
+    ).length
+    const highRiskPregnancies = hospitalPregnancies.filter(
+      (p) =>
+        (p.status === 'active' || p.status === 'complicated') &&
+        (p.status === 'complicated' || (Array.isArray(p.riskFactors) && p.riskFactors.length > 0))
+    ).length
+
+    const successfulDeliveries = deliveredPregIds.size
+    const pregnanciesLostFacility = hospitalPregnancies.filter(
+      (p) => p.status === 'terminated'
+    ).length
+
+    const patientIdsAtHospital = new Set(pregnantWomen.map((w) => w.id))
+    const pregnanciesLostHistory = allPreviousPregnancies.filter(
+      (pp) => patientIdsAtHospital.has(pp.userId) && pp.alive === false
+    ).length
+
+    const pregnanciesLostTotal = pregnanciesLostFacility + pregnanciesLostHistory
+    const concludedFacility = successfulDeliveries + pregnanciesLostFacility
+    const successfulDeliveryRate =
+      concludedFacility > 0
+        ? Math.round((successfulDeliveries / concludedFacility) * 1000) / 10
+        : null
+
+    const primaryHospitalAdmin =
+      staff.find((s) => s.role === 'hospital_staff') || staff[0] || null
+
+    return {
+      ...hospital,
+      mainEmail: hospital.email || primaryHospitalAdmin?.email || null,
+      staff,
+      pregnantWomen,
+      metrics: {
+        staffCount: staff.length,
+        totalPregnantWomen: pregnantWomen.length,
+        activePregnancies,
+        highRiskPregnancies,
+        successfulDeliveries,
+        pregnanciesLostFacility,
+        pregnanciesLostHistory,
+        pregnanciesLostTotal,
+        successfulDeliveryRate,
+      },
+    }
+  })
+
+  // National aggregate metrics for government oversight
+  const allDeliveredIds = new Set<string>()
+  for (const d of allDeliveries) allDeliveredIds.add(d.pregnancyId)
+  for (const p of allPregnancies) {
+    if (p.status === 'completed') allDeliveredIds.add(p.id)
+  }
+  const nationalSuccessfulDeliveries = allDeliveredIds.size
+  const nationalLostFacility = allPregnancies.filter((p) => p.status === 'terminated').length
+  const nationalLostHistory = allPreviousPregnancies.filter((pp) => pp.alive === false).length
+  const nationalPregnanciesLost = nationalLostFacility + nationalLostHistory
+  const nationalConcluded = nationalSuccessfulDeliveries + nationalLostFacility
+  const nationalDeliverySuccessRate =
+    nationalConcluded > 0
+      ? Math.round((nationalSuccessfulDeliveries / nationalConcluded) * 1000) / 10
+      : null
+
+  const nationalMetrics = {
+    totalHospitals: allHospitals.length,
+    verifiedHospitals: allHospitals.filter((h) => h.isVerified).length,
+    totalPregnantWomen: allUsers.filter((u) => u.role === 'pregnant_woman').length,
+    totalActivePregnancies: allPregnancies.filter(
+      (p) => p.status === 'active' || p.status === 'complicated'
+    ).length,
+    totalSuccessfulDeliveries: nationalSuccessfulDeliveries,
+    totalPregnanciesLostFacility: nationalLostFacility,
+    totalPregnanciesLostHistory: nationalLostHistory,
+    totalPregnanciesLost: nationalPregnanciesLost,
+    nationalDeliverySuccessRate,
+  }
 
   // Get total counts
   const rawUserCounts = await db.select({
@@ -1039,6 +1187,8 @@ export async function getAdminDashboardData() {
     user: dbUser,
     allUsers,
     allHospitals,
+    hospitalMetrics,
+    nationalMetrics,
     allInvites,
     userCounts,
     allPartnershipRequests,
