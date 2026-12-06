@@ -49,6 +49,7 @@ import type { DashboardData } from '@/types'
 import { generateFatherJoinCode, markNotificationsRead, onboardPartnerByMother, updateNhisDetails } from '@/app/actions'
 import NearestHospitalsDialog from '@/components/dashboard/NearestHospitalsDialog'
 import OfflinePatientBar from '@/components/patient/OfflinePatientBar'
+import DigitalMCHBookClient from './digital-mch-book/digital-mch-book-client'
 import { pusherClient, pusherEnabled } from '@/lib/pusher-client'
 import { useRouter } from 'next/navigation'
 import { Sparkles as SparklesIcon } from 'lucide-react'
@@ -62,7 +63,16 @@ import {
   ResponsiveContainer 
 } from 'recharts'
 
-export default function PregnantWomanClient({ user, data }: { user: any, data: DashboardData | null }) {
+export default function PregnantWomanClient({
+  user,
+  data,
+  mchBook = null,
+}: {
+  user: any
+  data: DashboardData | null
+  mchBook?: any
+}) {
+  const [activeView, setActiveView] = useState<'overview' | 'mch-book'>('overview')
   // Calculate real gestational age from LMP
   const lmp = data?.pregnancy?.lmp ? new Date(data.pregnancy.lmp) : null
   const edd = data?.pregnancy?.edd ? new Date(data.pregnancy.edd) : null
@@ -377,11 +387,18 @@ export default function PregnantWomanClient({ user, data }: { user: any, data: D
             <p className="text-gray-600">Here is a clear view of your antenatal journey and clinic updates.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
-            <Button asChild variant="outline" className="rounded-full shadow-sm bg-white border-muted w-full sm:w-auto">
-              <Link href="/dashboard/pregnant-woman/digital-mch-book">
-                <BookOpen className="w-4 h-4 mr-2" />
-                MCH Book
-              </Link>
+            <Button
+              type="button"
+              variant={activeView === 'mch-book' ? 'default' : 'outline'}
+              onClick={() => setActiveView(activeView === 'mch-book' ? 'overview' : 'mch-book')}
+              className={`rounded-full shadow-sm flex-1 sm:flex-initial ${
+                activeView === 'mch-book'
+                  ? 'bg-[#D48BA1] hover:bg-[#c47a90] text-white'
+                  : 'bg-white border-muted'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 mr-2" />
+              {activeView === 'mch-book' ? 'Back to Overview' : 'My MCH Book'}
             </Button>
             
             <Dialog onOpenChange={(open) => open && handleOpenNotifications()}>
@@ -489,6 +506,54 @@ export default function PregnantWomanClient({ user, data }: { user: any, data: D
           </div>
         )}
 
+        {/* Modern View Switcher: Care Overview vs Embedded Digital MCH Book */}
+        <div className="bg-white/90 backdrop-blur-md p-1.5 rounded-2xl border border-pink-100 shadow-sm inline-flex w-full sm:w-auto gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveView('overview')}
+            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+              activeView === 'overview'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Heart className="w-4 h-4" />
+            Care Overview
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('mch-book')}
+            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+              activeView === 'mch-book'
+                ? 'bg-[#D48BA1] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-pink-50/70'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            My Digital MCH Book
+          </button>
+        </div>
+
+        {activeView === 'mch-book' ? (
+          mchBook ? (
+            <DigitalMCHBookClient
+              data={mchBook}
+              embedded
+              titleBadge="My Digital MCH Record Book"
+            />
+          ) : (
+            <Card className="border-none shadow-lg bg-white rounded-3xl">
+              <CardContent className="p-8 text-center space-y-3">
+                <BookOpen className="w-10 h-10 text-[#D48BA1] mx-auto" />
+                <h3 className="text-xl font-black text-slate-900">Your Digital MCH Book is getting ready</h3>
+                <p className="text-sm text-slate-600 max-w-md mx-auto">
+                  Once your clinic records your pregnancy details, all 14 chapters of your Maternal &amp; Child Health record book will appear right here.
+                </p>
+              </CardContent>
+            </Card>
+          )
+        ) : (
+        <>
         {/* Hero Progress Section */}
         {data?.pregnancy ? (
           <Card className="border-none shadow-xl bg-white/80 backdrop-blur-md overflow-hidden ring-1 ring-black/5">
@@ -580,11 +645,15 @@ export default function PregnantWomanClient({ user, data }: { user: any, data: D
                     Vitals recorded by your clinic at each visit
                   </CardDescription>
                 </div>
-                <Button asChild variant="outline" size="sm" className="shrink-0 w-full sm:w-auto rounded-xl border-slate-200">
-                  <Link href="/dashboard/pregnant-woman/digital-mch-book">
-                    <BookOpen className="w-4 h-4 mr-1.5" />
-                    View full records
-                  </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveView('mch-book')}
+                  className="shrink-0 w-full sm:w-auto rounded-xl border-slate-200"
+                >
+                  <BookOpen className="w-4 h-4 mr-1.5" />
+                  Open MCH Book
                 </Button>
               </CardHeader>
               <CardContent className="min-w-0 pt-0">
@@ -1413,27 +1482,45 @@ export default function PregnantWomanClient({ user, data }: { user: any, data: D
               </CardHeader>
               <CardContent className="space-y-4">
                 {(data?.labs?.length ?? 0) > 0 ? (
-                  data?.labs.map((lab, i) => (
-                    <div key={i} className="flex justify-between items-center p-3 bg-gray-50 rounded-xl">
-                      <div>
-                        <p className="text-sm font-bold text-gray-900">{lab.testName}</p>
-                        <p className="text-xs text-gray-500">{new Date(lab.resultDate).toLocaleDateString()}</p>
+                  data?.labs.map((lab, i) => {
+                    const statusLabel = lab.resultValue
+                      ? lab.resultValue
+                      : (lab.status || 'completed')
+                    const badgeClass =
+                      lab.status === 'critical' || lab.status === 'abnormal'
+                        ? 'bg-rose-100 text-rose-700 border-none'
+                        : lab.status === 'pending'
+                          ? 'bg-amber-100 text-amber-800 border-none'
+                          : 'bg-green-100 text-green-700 border-none'
+                    return (
+                      <div key={i} className="flex justify-between items-center p-3 bg-gray-50 rounded-xl gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{lab.testName}</p>
+                          <p className="text-xs text-gray-500">
+                            {lab.resultDate ? new Date(lab.resultDate).toLocaleDateString() : 'Ordered'}
+                          </p>
+                        </div>
+                        <Badge className={`${badgeClass} shrink-0 capitalize`}>{statusLabel}</Badge>
                       </div>
-                      <Badge className="bg-green-100 text-green-700 border-none">Normal</Badge>
-                    </div>
-                  ))
+                    )
+                  })
                 ) : (
                   <p className="text-xs text-gray-500 py-2">No recent lab results to display.</p>
                 )}
-                <Button asChild variant="link" className="text-blue-600 w-full p-0 text-sm font-bold block">
-                  <Link href="/dashboard/pregnant-woman/digital-mch-book">
-                    View Medical History
-                  </Link>
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={() => setActiveView('mch-book')}
+                  className="text-blue-600 w-full p-0 text-sm font-bold block"
+                >
+                  Open Full MCH Book &amp; History
                 </Button>
               </CardContent>
             </Card>
           </div>
         </div>
+        </>
+        )}
 
       </div>
 

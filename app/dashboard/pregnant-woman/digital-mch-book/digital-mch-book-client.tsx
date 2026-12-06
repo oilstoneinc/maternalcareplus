@@ -29,11 +29,13 @@ import {
 export default function DigitalMCHBookClient({
   data,
   readOnly = false,
+  embedded = false,
   backHref = '/dashboard/pregnant-woman',
   titleBadge = 'My Digital MCH Record Book',
 }: {
   data: any
   readOnly?: boolean
+  embedded?: boolean
   backHref?: string
   titleBadge?: string
 }) {
@@ -192,51 +194,78 @@ export default function DigitalMCHBookClient({
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F4F3] text-slate-900">
-      {/* Top Header Navigation */}
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-10 px-4 md:px-8 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm">
-        <div className="flex items-center gap-4">
-          <Link href={backHref}>
-            <Button variant="outline" size="icon" className="rounded-full shadow-sm hover:bg-slate-50">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+    <div className={embedded ? 'text-slate-900' : 'min-h-screen bg-[#F6F4F3] text-slate-900'}>
+      {embedded ? (
+        <div className="bg-white rounded-3xl border border-pink-100/80 p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <Badge
                 variant="outline"
-                className={
-                  readOnly
-                    ? 'bg-indigo-50 text-indigo-700 border-indigo-100 uppercase tracking-wider text-[10px] font-bold'
-                    : 'bg-pink-50 text-pink-600 border-pink-100 uppercase tracking-wider text-[10px] font-bold'
-                }
+                className="bg-pink-50 text-[#b86780] border-pink-200 uppercase tracking-wider text-[10px] font-bold"
               >
-                {readOnly && <Eye className="w-3 h-3 mr-1 inline" />}
                 {titleBadge}
               </Badge>
-              {pregnancy.status === 'completed' && <Badge className="bg-green-500">Completed</Badge>}
+              {pregnancy.status === 'completed' && <Badge className="bg-emerald-500 text-white">Completed</Badge>}
             </div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">{motherName}</h1>
+            <h2 className="text-xl font-black text-slate-900 tracking-tight mt-1">{motherName}</h2>
+          </div>
+          <div className="bg-slate-50 px-4 py-2 rounded-2xl border border-slate-200 flex items-center gap-5">
+            <div className="text-center pr-4 border-r border-slate-200">
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Gravidity</p>
+              <p className="text-lg font-black text-slate-900">{pregnancy.gravidity}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Parity</p>
+              <p className="text-lg font-black text-slate-900">{pregnancy.parity}</p>
+            </div>
           </div>
         </div>
-        <div
-          className={cn(
-            'bg-slate-50 p-2.5 rounded-2xl border border-slate-200 flex items-center gap-6 shadow-inner',
-            showMobileContent && 'hidden md:flex'
-          )}
-        >
-          <div className="text-center px-4 border-r border-slate-200">
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Gravidity</p>
-            <p className="text-xl font-black text-slate-900">{pregnancy.gravidity}</p>
+      ) : (
+        /* Top Header Navigation */
+        <div className="bg-white border-b border-slate-200 sticky top-0 z-10 px-4 md:px-8 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm">
+          <div className="flex items-center gap-4">
+            <Link href={backHref}>
+              <Button variant="outline" size="icon" className="rounded-full shadow-sm hover:bg-slate-50">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+            </Link>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge
+                  variant="outline"
+                  className={
+                    readOnly
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-100 uppercase tracking-wider text-[10px] font-bold'
+                      : 'bg-pink-50 text-pink-600 border-pink-100 uppercase tracking-wider text-[10px] font-bold'
+                  }
+                >
+                  {readOnly && <Eye className="w-3 h-3 mr-1 inline" />}
+                  {titleBadge}
+                </Badge>
+                {pregnancy.status === 'completed' && <Badge className="bg-green-500">Completed</Badge>}
+              </div>
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">{motherName}</h1>
+            </div>
           </div>
-          <div className="text-center px-4">
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Parity</p>
-            <p className="text-xl font-black text-slate-900">{pregnancy.parity}</p>
+          <div
+            className={cn(
+              'bg-slate-50 p-2.5 rounded-2xl border border-slate-200 flex items-center gap-6 shadow-inner',
+              showMobileContent && 'hidden md:flex'
+            )}
+          >
+            <div className="text-center px-4 border-r border-slate-200">
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Gravidity</p>
+              <p className="text-xl font-black text-slate-900">{pregnancy.gravidity}</p>
+            </div>
+            <div className="text-center px-4">
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Parity</p>
+              <p className="text-xl font-black text-slate-900">{pregnancy.parity}</p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      <div className="flex flex-col md:flex-row max-w-[1600px] mx-auto p-4 md:p-8 gap-8">
+      <div className={embedded ? 'flex flex-col md:flex-row gap-6' : 'flex flex-col md:flex-row max-w-[1600px] mx-auto p-4 md:p-8 gap-8'}>
         {/* Chapter list — full screen on mobile until a chapter is chosen */}
         <div
           className={cn(
